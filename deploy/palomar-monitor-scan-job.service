@@ -1,0 +1,20 @@
+# Installed to /etc/systemd/system by scripts/deploy-backend.sh, which fills in the
+# user and paths. Run exactly one, because a second one would submit and collect
+# every scan twice.
+[Unit]
+Description=Palomar Monitor background scan job
+After=network.target mysql.service
+Wants=mysql.service
+
+[Service]
+User=palomar-monitor
+Group=palomar-monitor
+WorkingDirectory=/var/www/palomar-monitor.97dev.com/backend
+Environment=PALOMAR_MONITOR_ENV=production
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/var/www/palomar-monitor.97dev.com/backend/.venv/bin/python manage.py run_scan_job
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

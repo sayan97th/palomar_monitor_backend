@@ -1,0 +1,22 @@
+# Installed to /etc/systemd/system by scripts/deploy-backend.sh, which fills in the
+# user and paths.
+[Unit]
+Description=Palomar Monitor API (gunicorn)
+After=network.target mysql.service
+Wants=mysql.service
+
+[Service]
+Type=notify
+User=palomar-monitor
+Group=palomar-monitor
+WorkingDirectory=/var/www/palomar-monitor.97dev.com/backend
+Environment=PALOMAR_MONITOR_ENV=production
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/var/www/palomar-monitor.97dev.com/backend/.venv/bin/gunicorn --config gunicorn.conf.py palomar_monitor.wsgi:application
+ExecReload=/bin/kill -s HUP $MAINPID
+KillMode=mixed
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

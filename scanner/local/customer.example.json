@@ -1,0 +1,14 @@
+{
+  "customer_id": "local-dev",
+  "active": true,
+  "brand_domain": "97thfloor.com",
+  "brand_name": "97th Floor",
+  "site_url": "https://97thfloor.com",
+  "brand_type": "agency",
+  "license_tier": "premium",
+  "scan_mode": "track",
+  "aio_weight": 0.6,
+  "seo_weight": 0.4,
+  "request_timeout": 120,
+  "use_stubs": true
+}

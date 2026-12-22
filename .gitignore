@@ -1,0 +1,70 @@
+# ==========================================
+# Variables de entorno y secretos
+# ==========================================
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.pem
+*.key
+
+# ==========================================
+# Datos generados por la aplicación
+# ==========================================
+# Trabajos de escaneo y customer.json (DATA_DIR)
+/data/
+# Resultado de collectstatic (STATIC_ROOT)
+/staticfiles/
+# Copias locales de los *.example.json, creadas por "make setup"
+/scanner/local/*
+!/scanner/local/*.example.json
+*.sql
+*.sqlite3
+
+# ==========================================
+# Python
+# ==========================================
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+build/
+dist/
+
+# ==========================================
+# Tests y herramientas
+# ==========================================
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# ==========================================
+# Logs y temporales
+# ==========================================
+*.log
+*.pid
+*.tmp
+
+# ==========================================
+# Editores / IDEs
+# ==========================================
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+!.vscode/launch.json
+.idea/
+*.swp
+*.swo
+*~
+
+# ==========================================
+# Sistema operativo
+# ==========================================
+.DS_Store
+Thumbs.db
+desktop.ini
+.directory

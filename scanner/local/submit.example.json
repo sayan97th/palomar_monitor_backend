@@ -1,0 +1,21 @@
+{
+  "brand_domain": "97thfloor.com",
+  "brand_name": "97th Floor",
+  "site_url": "https://97thfloor.com",
+  "brand_type": "agency",
+  "scan_mode": "track",
+  "persona_role": "",
+  "persona_problem": "",
+  "persona_segment": "",
+  "keywords": [
+    { "keyword": "enterprise seo agency", "custom_query": "" },
+    { "keyword": "generative engine optimization", "custom_query": "" },
+    { "keyword": "ai search visibility", "custom_query": "" }
+  ],
+  "competitors": [
+    { "name": "Siege Media", "id": "1", "domain": "siegemedia.com" },
+    { "name": "Directive", "id": "2", "domain": "directiveconsulting.com" }
+  ],
+  "score_history": [52, 55, 58],
+  "open_tasks": []
+}
