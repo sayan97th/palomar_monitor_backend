@@ -106,7 +106,7 @@ make test                                  # en palomar_monitor_backend
 
 ## Producción: backend en AWS
 
-Los servicios de `deploy/` esperan el código en `/var/www/palomar-monitor.97dev.com/backend` y un usuario de sistema
+Los servicios de `deploy/` esperan el código en `/var/www/api.palomar-monitor.97dev.com/backend` y un usuario de sistema
 `palomar-monitor`. Si usas otra ruta u otro usuario, edítalos.
 
 > Los comentarios de algunos archivos mencionan `scripts/setup-server.sh` y `scripts/deploy-backend.sh`. Esos scripts
@@ -121,7 +121,7 @@ lugar de `'%'`.
 ### 2. Instalar
 
 ```bash
-cd /var/www/palomar-monitor.97dev.com/backend
+cd /var/www/api.palomar-monitor.97dev.com/backend
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
 cp .env.production.example .env.production      # solo la primera vez
@@ -196,7 +196,7 @@ server {
     ssl_certificate_key /ruta/al/privkey.pem;
 
     location /static/ {
-        alias /var/www/palomar-monitor.97dev.com/backend/staticfiles/;
+        alias /var/www/api.palomar-monitor.97dev.com/backend/staticfiles/;
     }
 
     location / {
@@ -284,7 +284,7 @@ Si la aplicación ya estaba instalada, `base_url` puede seguir vacía.
 **Backend.** Haz antes una copia de la base de datos. Después de subir el código nuevo:
 
 ```bash
-cd /var/www/palomar-monitor.97dev.com/backend
+cd /var/www/api.palomar-monitor.97dev.com/backend
 export PALOMAR_MONITOR_ENV=production
 .venv/bin/python -m pip install -r requirements.txt
 .venv/bin/python manage.py migrate --noinput

@@ -9,10 +9,10 @@ Wants=mysql.service
 [Service]
 User=palomar-monitor
 Group=palomar-monitor
-WorkingDirectory=/var/www/palomar-monitor.97dev.com/backend
+WorkingDirectory=/var/www/api.palomar-monitor.97dev.com/backend
 Environment=PALOMAR_MONITOR_ENV=production
 Environment=PYTHONUNBUFFERED=1
-ExecStart=/var/www/palomar-monitor.97dev.com/backend/.venv/bin/python manage.py run_scan_job
+ExecStart=/var/www/api.palomar-monitor.97dev.com/backend/.venv/bin/python manage.py run_scan_job
 Restart=always
 RestartSec=10
 
