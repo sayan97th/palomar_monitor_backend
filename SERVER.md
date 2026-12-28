@@ -1,0 +1,203 @@
+# Palomar Monitor API: Deployment Guide
+
+How to run the Django API in production: server configuration, services and nginx virtual host. To work on it locally,
+see [DEVELOPMENT.md](DEVELOPMENT.md).
+
+- [How the pieces fit together](#how-the-pieces-fit-together)
+- [Install on the server](#install-on-the-server)
+- [Release an update](#release-an-update)
+- [Rotate the key without downtime](#rotate-the-key-without-downtime)
+- [Troubleshooting](#troubleshooting)
+
+## How the pieces fit together
+
+```
+Client (ServiceNow instance) ──► nginx ──► gunicorn ──► Django ──► MySQL
+```
+
+The backend is **two processes**: the API and the scan job (`run_scan_job`). Exactly one scan job must run, because
+two would submit every scan twice.
+
+Clients send a shared key in the `X-API-Key` header. The API accepts the keys listed in `SERVICENOW_API_KEYS`.
+Configuration lives in `.env.production` on the server, which is not committed to git.
+
+## Install on the server
+
+The services in `deploy/` expect the code in `/var/www/api.palomar-monitor.97dev.com/backend` and a system user named
+`palomar-monitor`. If you use another path or user, edit them.
+
+> Comments in some files mention `scripts/setup-server.sh` and `scripts/deploy-backend.sh`. Those scripts are not in
+> this repository, so this guide describes the manual steps.
+
+### 1. Prepare the server
+
+Install:
+
+- Python 3.10 or later
+- MySQL 8 or later
+- nginx
+- The packages that compile `mysqlclient` (on Ubuntu:
+  `python3-dev default-libmysqlclient-dev build-essential pkg-config`)
+
+Create the database in MySQL as an administrator, with your own password:
+
+```sql
+CREATE DATABASE palomar_monitor CHARACTER SET utf8mb4;
+CREATE USER 'palomar_monitor'@'localhost' IDENTIFIED BY 'YOUR_PASSWORD';
+GRANT ALL PRIVILEGES ON palomar_monitor.* TO 'palomar_monitor'@'localhost';
+```
+
+If MySQL is on another machine, replace `'localhost'` with the host the backend connects from, or `'%'`, and set
+`DB_HOST` in `.env.production`.
+
+### 2. Install the application
+
+```bash
+cd /var/www/api.palomar-monitor.97dev.com/backend
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+cp .env.production.example .env.production      # first time only
+chmod 600 .env.production
+```
+
+Create `.venv` on the server. Do not copy it from another machine or folder, because its executables store absolute
+paths.
+
+### 3. Configure `.env.production`
+
+| Variable | Value |
+| --- | --- |
+| `DJANGO_SECRET_KEY` | Required. Generate one with the command below. |
+| `SERVICENOW_API_KEYS` | Key for ServiceNow, at least 32 characters. Generate a different one. |
+| `DJANGO_ALLOWED_HOSTS` | API domains, separated by commas. |
+| `DJANGO_CSRF_TRUSTED_ORIGINS` | The same domains, with `https://`. |
+| `DB_PASSWORD` | MySQL password. |
+| `ANTHROPIC_API_KEY`, `GOOGLE_API_KEY` | Scan engine keys. |
+| `DATAFORSEO_LOGIN`, `DATAFORSEO_PASSWORD` | DataForSEO credentials. |
+| `MAILGUN_SECRET` | Email delivery. |
+| `SLACK_MONITOR_WEBHOOK` | Slack notifications. |
+
+```bash
+python3 -c "import secrets; print(secrets.token_urlsafe(48))"
+```
+
+`MAX_SCANS_PER_HOUR`, `MANUAL_SCAN_COOLDOWN_HOURS` and `MAX_MANUAL_SCANS_PER_30_DAYS` limit spending. A `0` turns a
+limit off.
+
+### 4. Prepare the application
+
+```bash
+export PALOMAR_MONITOR_ENV=production
+.venv/bin/python manage.py check
+.venv/bin/python manage.py migrate --noinput
+.venv/bin/python manage.py collectstatic --noinput
+.venv/bin/python manage.py seed_default_user
+.venv/bin/python manage.py changepassword admin@palomar-monitor.97dev.com
+```
+
+The last two commands are for the first installation only: they create the `/admin/` administrator and set its
+password.
+
+The `palomar-monitor` user must be able to read the project and `.env.production`, and write to `data/`:
+
+```bash
+sudo chown palomar-monitor:palomar-monitor .env.production
+sudo install -d -o palomar-monitor -g palomar-monitor data data/production
+```
+
+### 5. Start the services
+
+```bash
+sudo cp deploy/*.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now palomar-monitor-api palomar-monitor-scan-job
+sudo systemctl status palomar-monitor-api palomar-monitor-scan-job
+```
+
+### 6. Configure the nginx virtual host and HTTPS
+
+gunicorn only listens on `127.0.0.1:8000`. nginx receives the traffic and handles HTTPS. The live nginx configuration
+is not in this repository. Use this as a starting point and fill in the certificate paths:
+
+```nginx
+server {
+    listen 443 ssl;
+    server_name api.palomar-monitor.97dev.com;
+
+    ssl_certificate     /path/to/fullchain.pem;
+    ssl_certificate_key /path/to/privkey.pem;
+
+    location /static/ {
+        alias /var/www/api.palomar-monitor.97dev.com/backend/staticfiles/;
+    }
+
+    location / {
+        proxy_pass http://127.0.0.1:8000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 120s;
+    }
+}
+```
+
+```bash
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+In AWS, open port 443 and keep 8000 and 3306 closed. If you restrict traffic by IP, allow the outbound IPs of the
+ServiceNow instance.
+
+### 7. Check that it works
+
+```bash
+curl https://api.palomar-monitor.97dev.com/api/health
+# {"ok": true, "environment": "production"}
+
+read -rs API_KEY    # paste the key and press Enter; it is not shown or saved in the history
+curl -H "X-API-Key: $API_KEY" -H "X-Palomar-Instance: test" -H "X-Palomar-User-Id: test" \
+     https://api.palomar-monitor.97dev.com/api/auth/me
+```
+
+The second call must return `200`. With a wrong key it returns `401`. It creates a test user named
+`servicenow.test.test`, which you can delete in `/admin/`.
+
+## Release an update
+
+Back up the database first. After uploading the new code:
+
+```bash
+cd /var/www/api.palomar-monitor.97dev.com/backend
+export PALOMAR_MONITOR_ENV=production
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python manage.py migrate --noinput
+.venv/bin/python manage.py collectstatic --noinput
+sudo systemctl restart palomar-monitor-api palomar-monitor-scan-job
+```
+
+Restarting the scan job marks any scan in progress as failed. If one is running, wait for it to finish.
+
+## Rotate the key without downtime
+
+1. In `.env.production`, keep both keys: `SERVICENOW_API_KEYS=NEW,OLD`. Restart `palomar-monitor-api`.
+2. Switch the ServiceNow instance to the new key and confirm that its calls still work.
+3. Remove the old key from `.env.production` and restart again.
+
+## Troubleshooting
+
+| Symptom | Likely cause |
+| --- | --- |
+| `Access denied for user 'palomar_monitor'` | `DB_PASSWORD` is empty or wrong, or the user cannot connect from that host. |
+| `bad interpreter` when using `.venv/bin/gunicorn` or `pip` | The `.venv` was moved or copied. Delete it and create it again. |
+| `DJANGO_SECRET_KEY must be set` | `DJANGO_SECRET_KEY` is empty in `.env.production`. |
+| `Every key in SERVICENOW_API_KEYS must have at least 32 characters` | The production key is too short. |
+| `401` on API calls | The `X-API-Key` header does not match any key in `SERVICENOW_API_KEYS`. |
+| `400` on every route | The domain is not in `DJANGO_ALLOWED_HOSTS`. |
+| `502` from nginx | gunicorn is not running. Check `palomar-monitor-api`. |
+| Scans do not start | The scan job is not running, or the scanner has not been connected yet. |
+
+Server logs:
+
+```bash
+sudo journalctl -u palomar-monitor-api -f
+sudo journalctl -u palomar-monitor-scan-job -f
+```
