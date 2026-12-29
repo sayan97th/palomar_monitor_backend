@@ -23,7 +23,7 @@ Configuration lives in `.env.production` on the server, which is not committed t
 
 ## Install on the server
 
-The services in `deploy/` expect the code in `/var/www/api.palomar-monitor.97dev.com/backend` and a system user named
+The services in `deploy/` expect the code in `/var/www/api.palomar-monitor.97dev.com` and a system user named
 `palomar-monitor`. If you use another path or user, edit them.
 
 > Comments in some files mention `scripts/setup-server.sh` and `scripts/deploy-backend.sh`. Those scripts are not in
@@ -53,7 +53,7 @@ If MySQL is on another machine, replace `'localhost'` with the host the backend 
 ### 2. Install the application
 
 ```bash
-cd /var/www/api.palomar-monitor.97dev.com/backend
+cd /var/www/api.palomar-monitor.97dev.com
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
 cp .env.production.example .env.production      # first time only
@@ -128,7 +128,7 @@ server {
     ssl_certificate_key /path/to/privkey.pem;
 
     location /static/ {
-        alias /var/www/api.palomar-monitor.97dev.com/backend/staticfiles/;
+        alias /var/www/api.palomar-monitor.97dev.com/staticfiles/;
     }
 
     location / {
@@ -166,7 +166,7 @@ The second call must return `200`. With a wrong key it returns `401`. It creates
 Back up the database first. After uploading the new code:
 
 ```bash
-cd /var/www/api.palomar-monitor.97dev.com/backend
+cd /var/www/api.palomar-monitor.97dev.com
 export PALOMAR_MONITOR_ENV=production
 .venv/bin/python -m pip install -r requirements.txt
 .venv/bin/python manage.py migrate --noinput
