@@ -117,15 +117,18 @@ sudo systemctl status palomar-monitor-api palomar-monitor-scan-job
 ### 6. Configure the nginx virtual host and HTTPS
 
 gunicorn only listens on `127.0.0.1:8000`. nginx receives the traffic and handles HTTPS. The live nginx configuration
-is not in this repository. Use this as a starting point and fill in the certificate paths:
+is not in this repository.
+
+Before you start, point the domain's DNS record at this server. In AWS, open ports 80 and 443 and keep 8000 and 3306
+closed.
+
+Create `/etc/nginx/sites-available/api.palomar-monitor.97dev.com` with the virtual host on port 80. Do not add the
+HTTPS settings by hand, because certbot adds them in the next step:
 
 ```nginx
 server {
-    listen 443 ssl;
+    listen 80;
     server_name api.palomar-monitor.97dev.com;
-
-    ssl_certificate     /path/to/fullchain.pem;
-    ssl_certificate_key /path/to/privkey.pem;
 
     location /static/ {
         alias /var/www/api.palomar-monitor.97dev.com/staticfiles/;
@@ -140,12 +143,30 @@ server {
 }
 ```
 
+Enable the site:
+
 ```bash
+sudo ln -s /etc/nginx/sites-available/api.palomar-monitor.97dev.com /etc/nginx/sites-enabled/
 sudo nginx -t && sudo systemctl reload nginx
 ```
 
-In AWS, open port 443 and keep 8000 and 3306 closed. If you restrict traffic by IP, allow the outbound IPs of the
-ServiceNow instance.
+Install certbot and create the certificate (Ubuntu commands):
+
+```bash
+sudo apt install certbot python3-certbot-nginx
+sudo certbot --nginx --redirect -d api.palomar-monitor.97dev.com
+```
+
+Certbot gets the certificate, adds the port 443 settings to the virtual host and redirects HTTP to HTTPS. Check that
+automatic renewal works:
+
+```bash
+sudo certbot renew --dry-run
+```
+
+If you restrict traffic by IP, do it on port 443 only and allow the outbound IPs of the ServiceNow instance. Port 80
+must stay open to everyone, because Let's Encrypt uses it to validate the domain when it issues and renews the
+certificate.
 
 ### 7. Check that it works
 
