@@ -209,8 +209,19 @@ server {
     listen [::]:80;
     server_name palomar-monitor.97dev.com;
 
+    proxy_ssl_server_name on;
+    proxy_set_header Host dev520494.service-now.com;
+    proxy_redirect https://dev520494.service-now.com/ /;
+    proxy_read_timeout 120s;
+
+    # La raíz muestra el dashboard
+    location = / {
+        proxy_pass https://dev520494.service-now.com/x_2352902_palmon_dashboard.do;
+    }
+
+    # Scripts, estilos y API de ServiceNow
     location / {
-        return 302 https://dev520494.service-now.com/x_2352902_palmon_dashboard.do;
+        proxy_pass https://dev520494.service-now.com;
     }
 }
 ```
