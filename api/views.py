@@ -14,7 +14,7 @@ from django.http import HttpResponse, JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET
 
-from api import config_service, scan_service, table_service
+from api import config_service, public_service, scan_service, table_service
 from api.servicenow_auth import USERNAME_PREFIX
 
 
@@ -131,6 +131,12 @@ def handleConfig(request):
 @require_GET
 def getUsers(request):
     return JsonResponse({'result': config_service.getUsers(request.GET.get('q', ''))})
+
+
+@require_GET
+def getPublicDashboard(request):
+    """No user here, only the instance's key. See DashboardAuthMiddleware."""
+    return JsonResponse({'result': public_service.readPublicDashboard()})
 
 
 @csrf_exempt

@@ -19,6 +19,9 @@ The backend is **two processes**: the API and the scan job (`run_scan_job`). Exa
 two would submit every scan twice.
 
 Clients send a shared key in the `X-API-Key` header. The API accepts the keys listed in `SERVICENOW_API_KEYS`.
+`/api/public/dashboard` also needs the key, but no user: ServiceNow calls it for visitors who are not signed in, so
+everything it returns is public. Its fields are listed in `api/public_service.py`.
+
 Configuration lives in `.env.production` on the server, which is not committed to git.
 
 ## Install on the server
