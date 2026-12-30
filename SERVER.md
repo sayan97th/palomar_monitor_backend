@@ -186,6 +186,53 @@ curl -H "X-API-Key: $API_KEY" -H "X-Palomar-Instance: test" -H "X-Palomar-User-I
 The second call must return `200`. With a wrong key it returns `401`. It creates a test user named
 `servicenow.test.test`, which you can delete in `/admin/`.
 
+### 8. Configure the dashboard short link
+
+`palomar-monitor.97dev.com` redirects to the dashboard on ServiceNow. The browser ends up showing the ServiceNow URL.
+
+First check whether another virtual host already uses this domain:
+
+```bash
+sudo grep -rnE "server_name.*[[:space:]]palomar-monitor\.97dev\.com" /etc/nginx/
+sudo certbot certificates
+```
+
+If one does, back it up outside `/etc/nginx/sites-enabled/` and disable it. With two virtual hosts for the same domain,
+nginx ignores one of them. If that file also contains `api.palomar-monitor.97dev.com`, remove only the blocks for
+`palomar-monitor.97dev.com`, or the API goes down.
+
+Create `/etc/nginx/sites-available/palomar-monitor.97dev.com` with the virtual host on port 80:
+
+```nginx
+server {
+    listen 80;
+    listen [::]:80;
+    server_name palomar-monitor.97dev.com;
+
+    location / {
+        return 302 https://dev520494.service-now.com/x_2352902_palmon_dashboard.do;
+    }
+}
+```
+
+Enable the site and create the certificate:
+
+```bash
+sudo ln -sfn /etc/nginx/sites-available/palomar-monitor.97dev.com /etc/nginx/sites-enabled/palomar-monitor.97dev.com
+sudo nginx -t && sudo systemctl reload nginx
+sudo certbot --nginx --redirect --cert-name palomar-monitor.97dev.com -d palomar-monitor.97dev.com
+```
+
+Check the redirect:
+
+```bash
+curl -I https://palomar-monitor.97dev.com
+# HTTP/1.1 302, with Location: https://dev520494.service-now.com/x_2352902_palmon_dashboard.do
+```
+
+`dev520494` is a developer instance, which hibernates when nobody uses it. The link does not work until it is woken up.
+If the instance changes, update the URL in the virtual host and reload nginx.
+
 ## Release an update
 
 Back up the database first. After uploading the new code:
