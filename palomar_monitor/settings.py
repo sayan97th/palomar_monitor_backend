@@ -48,6 +48,9 @@ SERVICENOW_API_KEYS = readList('SERVICENOW_API_KEYS')
 if not IS_LOCAL and any(len(key) < 32 for key in SERVICENOW_API_KEYS):
     raise ImproperlyConfigured('Every key in SERVICENOW_API_KEYS must have at least 32 characters.')
 
+# false opens every /api/ route to anyone who can reach the server. Temporary use only.
+API_AUTH_REQUIRED = readBool('API_AUTH_REQUIRED', 'true')
+
 INSTALLED_APPS = [
     'django.contrib.admin',
     'django.contrib.auth',

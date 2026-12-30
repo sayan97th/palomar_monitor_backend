@@ -15,6 +15,7 @@ def palomar_monitor_settings(db, settings, tmp_path):
     settings.CUSTOMER_FILE = tmp_path / 'customer.json'
     settings.IS_LOCAL = True
     settings.LOCAL_DEMO = False
+    settings.API_AUTH_REQUIRED = True
     settings.SCANNER_USE_STUBS = True
     settings.MAX_SCANS_PER_HOUR = 0
     settings.MANUAL_SCAN_COOLDOWN_HOURS = 0

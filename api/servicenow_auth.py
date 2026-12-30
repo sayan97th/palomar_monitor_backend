@@ -37,7 +37,7 @@ def getServiceNowUser(request):
     is_staff comes from the ServiceNow role and is set on this request only, so the stored
     row never grants access to /admin/.
     """
-    if not isKnownKey(request.headers.get(API_KEY_HEADER, '')):
+    if settings.API_AUTH_REQUIRED and not isKnownKey(request.headers.get(API_KEY_HEADER, '')):
         raise ServiceNowAuthError('The backend API key is not valid')
     instance = readHeader(request, 'X-Palomar-Instance')
     user_id = readHeader(request, 'X-Palomar-User-Id')

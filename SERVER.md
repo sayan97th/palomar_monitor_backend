@@ -69,6 +69,7 @@ paths.
 | --- | --- |
 | `DJANGO_SECRET_KEY` | Required. Generate one with the command below. |
 | `SERVICENOW_API_KEYS` | Key for ServiceNow, at least 32 characters. Generate a different one. |
+| `API_AUTH_REQUIRED` | `true` by default. `false` lets anyone call the API without a key. Temporary use only. |
 | `DJANGO_ALLOWED_HOSTS` | API domains, separated by commas. |
 | `DJANGO_CSRF_TRUSTED_ORIGINS` | The same domains, with `https://`. |
 | `DB_PASSWORD` | MySQL password. |
